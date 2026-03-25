@@ -101,9 +101,44 @@ sed -i '' "s|FIGMA_EDIT_PATH_PLACEHOLDER|$HOME/Documents/CLAUDE/figma-edit-mcp/d
 
 echo "  ✓ MCP config written to $MCP_CONFIG"
 
-# --- 4. Set up environment variables ---
+# --- 4. Set up MJML email pipeline ---
 echo ""
-echo "[4/6] Checking environment variables..."
+echo "[4/7] Setting up MJML email pipeline..."
+
+MJML_DIR="$HOME/Documents/CLAUDE/email-mjml"
+if [ ! -d "$MJML_DIR/node_modules" ]; then
+  mkdir -p "$MJML_DIR/templates" "$MJML_DIR/output"
+  cd "$MJML_DIR"
+  npm init -y 2>/dev/null
+  npm install mjml
+  cat > "$MJML_DIR/build.sh" << 'BUILDEOF'
+#!/bin/bash
+MJML="./node_modules/.bin/mjml"
+INPUT_DIR="./templates"
+OUTPUT_DIR="./output"
+mkdir -p "$OUTPUT_DIR"
+if [ -n "$1" ]; then
+  $MJML "$INPUT_DIR/$1.mjml" -o "$OUTPUT_DIR/$1.html"
+  echo "Compiled: $1.html"
+else
+  for file in "$INPUT_DIR"/*.mjml; do
+    [ -f "$file" ] || continue
+    name=$(basename "$file" .mjml)
+    $MJML "$file" -o "$OUTPUT_DIR/$name.html"
+    echo "Compiled: $name.html"
+  done
+fi
+echo "Done. Output in $OUTPUT_DIR/"
+BUILDEOF
+  chmod +x "$MJML_DIR/build.sh"
+  echo "  ✓ MJML pipeline created"
+else
+  echo "  ✓ MJML pipeline already exists"
+fi
+
+# --- 5. Set up environment variables ---
+echo ""
+echo "[5/7] Checking environment variables..."
 
 if [ -z "$KLAVIYO_API_KEY" ]; then
   echo "  ⚠ KLAVIYO_API_KEY not set. Add to your shell profile:"
@@ -112,22 +147,27 @@ else
   echo "  ✓ KLAVIYO_API_KEY is set"
 fi
 
-# --- 5. Replicate OAuth ---
+# --- 6. Replicate OAuth ---
 echo ""
-echo "[5/6] Replicate MCP..."
+echo "[6/7] Replicate MCP..."
 echo "  Replicate uses OAuth — authenticate in Claude Code on first use."
 echo "  A browser window will open for authorization."
 
-# --- 6. Summary ---
+# --- 7. Summary ---
 echo ""
-echo "[6/6] Setup complete!"
+echo "[7/7] Setup complete!"
 echo ""
 echo "========================================="
 echo "  MCP Servers Configured:"
-echo "  • figma-desktop    — Figma Desktop (local, port 3845)"
-echo "  • FigmaEdit        — figma-edit-mcp (stdio via Bun)"
-echo "  • replicate        — Replicate API (SSE, OAuth)"
-echo "  • klaviyo-mcp      — Klaviyo templates/campaigns (stdio)"
+echo "  - figma-desktop    — Figma Desktop (local, port 3845)"
+echo "  - FigmaEdit        — figma-edit-mcp (stdio via Bun)"
+echo "  - replicate        — Replicate API (SSE, OAuth)"
+echo "  - klaviyo-mcp      — Klaviyo templates/campaigns (stdio)"
+echo ""
+echo "  MJML Email Pipeline:"
+echo "  - Templates: ~/Documents/CLAUDE/email-mjml/templates/*.mjml"
+echo "  - Build:     cd ~/Documents/CLAUDE/email-mjml && ./build.sh"
+echo "  - Output:    ~/Documents/CLAUDE/email-mjml/output/*.html"
 echo ""
 echo "  Next steps:"
 echo "  1. Open Figma Desktop with Dev Mode + MCP Server enabled"
