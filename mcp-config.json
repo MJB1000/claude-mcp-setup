@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "figma-desktop": {
+      "type": "http",
+      "url": "http://127.0.0.1:3845/mcp"
+    },
+    "FigmaEdit": {
+      "type": "stdio",
+      "command": "~/.bun/bin/bun",
+      "args": ["run", "~/Documents/CLAUDE/figma-edit-mcp/dist/server.js"]
+    },
+    "replicate": {
+      "type": "sse",
+      "url": "https://mcp.replicate.com/sse"
+    },
+    "klaviyo-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "klaviyo-mcp"],
+      "env": {
+        "KLAVIYO_API_KEY": "${KLAVIYO_API_KEY}"
+      }
+    }
+  }
+}
